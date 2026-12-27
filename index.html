@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MK Vidya Mandir - Fee & Salary Management</title>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; color: #333; }
+header { background-color: #1a237e; color: white; padding: 15px 20px; text-align: center; font-size: 24px; font-weight: bold; }
+.container { max-width: 900px; margin: 20px auto; padding: 0 20px; }
+.dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+.card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+.card h3 { margin: 0 0 10px; font-size: 16px; color: #555; }
+.card .amount { font-size: 24px; font-weight: bold; }
+.green { color: #2e7d32; }
+.red { color: #c62828; }
+.blue { color: #1565c0; }
+.tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+.tab-btn { flex: 1; padding: 12px; border: none; background: #e0e0e0; cursor: pointer; font-size: 16px; font-weight: bold; border-radius: 5px; }
+.tab-btn.active { background: #1a237e; color: white; }
+.section { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+.section.active { display: block; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 15px; }
+.form-grid input, select, input[type="date"] { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; box-sizing: border-box; }
+button.submit-btn { background: #2e7d32; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; box-sizing: border-box; }
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+th { background-color: #f1f1f1; }
+#receiptBox { background: #288dd1; border: 1px solid #ddd; padding: 20px; border-radius: 4px; margin-top: 15px; }
+.btn-del { border: none; background: #d32f2f; color: white; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+@media print {
+#receiptBox { position: absolute; left: 0; top: 0; width: 100%; border: none; }
+.no-print { display: none; }
+}
+</style>
+</head>
+<body>
+<header><h1>एमके विद्या मंदिर - फीस कलेक्शन और टीचर सैलरी मैनेजमेंट पोर्टल</h1></header>
+<div class="container">
+<div class="dashboard">
+<div class="card">
+<h3>कुल फीस कलेक्शन</h3>
+<div id="totalCollected" class="amount green">₹0</div>
+</div>
+<div class="card">
+<h3>कुल बकाया फीस</h3>
+<div id="totalPending" class="amount red">₹0</div>
+</div>
+<div class="card">
+<h3>शिक्षकों को दिया वेतन</h3>
+<div id="totalSalary" class="amount blue">₹0</div>
+</div>
+</div>
+<div class="tabs">
+<button class="tab-btn active" onclick="switchTabs('students')">बच्चों की फीस / प्रिंट</button>
+<button class="tab-btn" onclick="switchTabs('teachers')">स्लाइड / वेतन</button>
+</div>
+<!-- Student Section -->
+<div id="studentsSection" class="section active">
+<div class="form-grid">
+<input type="text" id="sName" placeholder="छात्र का नाम">
+<input type="text" id="sClass" placeholder="कक्षा">
+<input type="number" id="sTotalFee" placeholder="कुल फीस">
+<input type="number" id="sPaidFee" placeholder="जमा राशि">
+<input type="date" id="sDate">
+</div>
+<button class="submit-btn" onclick="addStudentFee()">फीस जमा करें</button>
+<table id="studentTable">
+<thead>
+<tr>
+<th>रसीद नं.</th>
+<th>नाम</th>
+<th>कक्षा</th>
+<th>कुल फीस</th>
+<th>जमा</th>
+<th>बकाया</th>
+<th>दिनांक</th>
+<th>क्रिया</th>
+</tr>
+</thead>
+<tbody id="studentTableBody"></tbody>
+</table>
+</div>
+<!-- Teacher Section -->
+<div id="teachersSection" class="section">
+<div class="form-grid">
+<input type="text" id="tName" placeholder="शिक्षक का नाम">
+<input type="text" id="tMonth" placeholder="महीना (उदा. दिसंबर 2026)">
+<input type="number" id="tAmount" placeholder="दी गई राशि">
+<input type="date" id="tDate">
+</div>
+<button class="submit-btn" onclick="addTeacherSalary()">वेतन दर्ज करें</button>
+<table>
+<thead>
+<tr>
+<th>शिक्षक का नाम</th>
+<th>महीना</th>
+<th>राशी (₹)</th>
+<th>दिनांक</th>
+<th>हटाएँ</th>
+</tr>
+</thead>
+<tbody id="teacherTableBody"></tbody>
+</table>
+</div>
+<!-- Fee Receipt Modal -->
+<div id="receiptModal" style="display: none;">
+<div id="receiptBox">
+<div style="border-bottom: 2px solid #1a237e; padding-bottom: 10px;">
+<h2 style="margin: 0; color: #1a237e;">MK Vidya Mandir</h2>
+<p style="margin:2px 0; font-size:12px;">आधिकारिक फीस रसीद (Fee Receipt)</p>
+</div>
+<div id="receiptContent" style="margin-top:20px;"></div>
+<div style="margin-top:20px; text-align:center;" class="no-print">
+<button onclick="window.print()" class="submit-btn" style="width:auto; margin-right:15px;">प्रिंट (Print)</button>
+<button onclick="closeReceipt()" class="btn-del">बंद करें (Close)</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+let students = JSON.parse(localStorage.getItem('mk_students')) || [];
+let teachers = JSON.parse(localStorage.getItem('mk_teachers')) || [];
+document.getElementById('sDate').value = new Date().toISOString().substring(0, 10);
+document.getElementById('tDate').value = new Date().toISOString().substring(0, 10);
+function switchTabs(tab) {
+document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+if (tab === 'students') {
+document.querySelectorAll('.tab-btn')[0].classList.add('active');
+document.getElementById('studentsSection').classList.add('active');
+} else {
+document.querySelectorAll('.tab-btn')[1].classList.add('active');
+document.getElementById('teachersSection').classList.add('active');
+}
+}
+function addStudentFee() {
+const name = document.getElementById('sName').value.trim();
+const sClass = document.getElementById('sClass').value.trim();
+const total = parseFloat(document.getElementById('sTotalFee').value) || 0;
+const paid = parseFloat(document.getElementById('sPaidFee').value) || 0;
+const date = document.getElementById('sDate').value;
+if (!name || !sClass || total <= 0) {
+alert("कृपया छात्र का नाम, कक्षा और कुल फीस सही से भरें");
+return;
+}
+const receiptNo = "MK-" + Math.floor(1000 + Math.random() * 9000);
+const due = total - paid;
+students.push({ receiptNo, name, sClass, total, paid, due, date });
+localStorage.setItem('mk_students', JSON.stringify(students));
+document.getElementById('sName').value = "";
+document.getElementById('sClass').value = "";
+document.getElementById('sTotalFee').value = "";
+document.getElementById('sPaidFee').value = "";
+renderAll();
+}
+function addTeacherSalary() {
+const name = document.getElementById('tName').value.trim();
+const month = document.getElementById('tMonth').value.trim();
+const amount = parseFloat(document.getElementById('tAmount').value) || 0;
+const date = document.getElementById('tDate').value;
+if (!name || !month || amount <= 0) {
+alert("कृपया टीचर का नाम, महीना और राशी सही से भरें");
+return;
+}
+teachers.push({ name, month, amount, date });
+localStorage.setItem('mk_teachers', JSON.stringify(teachers));
+document.getElementById('tName').value = "";
+document.getElementById('tMonth').value = "";
+document.getElementById('tAmount').value = "";
+renderAll();
+}
+function deleteStudent(index) {
+if (confirm("क्या आप इस रिकॉर्ड को हटाना चाहते हैं?")) {
+students.splice(index, 1);
+localStorage.setItem('mk_students', JSON.stringify(students));
+renderAll();
+}
+}
+function deleteTeacher(index) {
+if (confirm("क्या आप इस रिकॉर्ड को हटाना चाहते हैं?")) {
+teachers.splice(index, 1);
+localStorage.setItem('mk_teachers', JSON.stringify(teachers));
+renderAll();
+}
+}
+function viewReceipt(index) {
+const s = students[index];
+document.getElementById('receiptContent').innerHTML = <div style="display:flex; justify-content:space-between; margin-bottom:10px;"> <span>रसीद संख्या: <b>${s.receiptNo}</b></span> <span>दिनांक: <b>${s.date}</b></span> </div> <p><b>छात्र का नाम:</b> ${s.name}</p> <p><b>कक्षा:</b> ${s.sClass}</p> <hr> <p><b>कुल फीस:</b> ₹${s.total}</p> <p><b>जमा फीस:</b> ₹${s.paid}</p> <p><b>बकाया फीस:</b> ₹${s.due}</p>;
+document.getElementById('receiptModal').style.display = 'block';
+}
+function closeReceipt() {
+document.getElementById('receiptModal').style.display = 'none';
+}
+function renderAll() {
+let tbody = document.getElementById('studentTableBody');
+tbody.innerHTML = '';
+let totalCollected = 0, totalPending = 0;
+students.forEach((s, index) => {
+totalCollected += s.paid;
+totalPending += s.due;
+tbody.innerHTML += <tr> <td>${s.receiptNo}</td> <td>${s.name}</td> <td>${s.sClass}</td> <td>₹${s.total}</td> <td>₹${s.paid}</td> <td>₹${s.due}</td> <td>${s.date}</td> <td> <button onclick="viewReceipt(${index})" class="submit-btn" style="padding:2px 8px; font-size:12px; display:inline-block; width:auto;">रसीद</button> <button onclick="deleteStudent(${index})" class="bin-del" style="background:#d32f2f; color:white; border:none; padding:2px 8px; border-radius:4px; cursor:pointer;">हटाएँ</button> </td> </tr>;
+});
+const tBody = document.getElementById('teacherTableBody');
+tBody.innerHTML = '';
+let totalSalary = 0;
+teachers.forEach((t, index) => {
+totalSalary += t.amount;
+tBody.innerHTML += <tr> <td>${t.name}</td> <td>${t.month}</td> <td>₹${t.amount}</td> <td>${t.date}</td> <td><button onclick="deleteTeacher(${index})" class="btn-del">हटाएँ</button></td> </tr>;
+});
+document.getElementById('totalCollected').innerText = '₹' + totalCollected;
+document.getElementById('totalPending').innerText = '₹' + totalPending;
+document.getElementById('totalSalary').innerText = '₹' + totalSalary;
+}
+renderAll();
+</script>
+</body>
+</html>
+
